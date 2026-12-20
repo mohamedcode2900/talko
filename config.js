@@ -1,0 +1,1 @@
+window.TALKO_FB={apiKey:"AIzaSyAY0u4H6SADr8CZyLmbGMS0skiJnrHBezY",authDomain:"talko-3e428.firebaseapp.com",projectId:"talko-3e428",storageBucket:"talko-3e428.firebasestorage.app",messagingSenderId:"480288863419",appId:"1:480288863419:web:4fbf4b406431bf350fa59e"};
