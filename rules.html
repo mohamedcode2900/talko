@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Talko rules</title>
+<style>body{margin:0;font:16px Tahoma,sans-serif;background:#0b1020;color:#eef1f8}.b{position:sticky;top:0;padding:14px;background:#0b1020;display:flex;gap:10px;align-items:center}button{flex:1;height:56px;border:0;border-radius:28px;background:#c6f432;color:#0b1020;font:700 19px Tahoma}pre{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all;margin:0 12px 30px;padding:12px;background:#141a2e;border-radius:14px;font-size:11px}#m{text-align:center;color:#3ddc97;min-height:22px}</style></head><body>
+<div class="b"><button id="c">انسخ القواعد كلها</button></div><div id="m"></div><pre id="r">rules_version = &#x27;2&#x27;;
+// Talko security rules: who may read and change what.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function only(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function small() { return request.resource.size() &lt; 950000; }
+    function admin() { return request.auth != null &amp;&amp; request.auth.uid == &#x27;2f4IpLjdrvSviGglz7xBgjYQN5Z2&#x27;; }
+
+    match /users/{uid} {
+      allow read: if signed();
+      allow create: if me() == uid &amp;&amp; request.resource.data.fl == 0 &amp;&amp; request.resource.data.fw == 0 &amp;&amp; !(&#x27;vf&#x27; in request.resource.data);
+      allow update: if (me() == uid &amp;&amp; only([&#x27;n&#x27;,&#x27;h&#x27;,&#x27;bio&#x27;,&#x27;av&#x27;,&#x27;c&#x27;,&#x27;priv&#x27;,&#x27;fw&#x27;,&#x27;fl&#x27;])) || (signed() &amp;&amp; (only([&#x27;fl&#x27;]) || only([&#x27;fw&#x27;]))) || (admin() &amp;&amp; only([&#x27;vf&#x27;]));
+      match /priv/{d} { allow read, write: if me() == uid; }
+      match /notifs/{n} {
+        allow read, update, delete: if me() == uid;
+        allow create: if signed() &amp;&amp; (request.resource.data.from == me()
+          || (request.resource.data.k == &#x27;ask&#x27; &amp;&amp; !(&#x27;from&#x27; in request.resource.data)));
+      }
+      match /qs/{q} {
+        allow read, delete: if me() == uid;
+        allow create: if signed() &amp;&amp; request.resource.data.keys().hasOnly([&#x27;t&#x27;,&#x27;ts&#x27;]) &amp;&amp; request.resource.data.t.size() &lt;= 200;
+      }
+    }
+    match /covers/{uid} {
+      allow read: if signed();
+      allow write: if me() == uid &amp;&amp; small();
+    }
+    match /handles/{h} {
+      allow read: if true;
+      allow create: if signed() &amp;&amp; request.resource.data.uid == me();
+      allow delete: if signed() &amp;&amp; resource.data.uid == me();
+    }
+    match /follows/{id} {
+      allow read: if signed();
+      allow create: if signed() &amp;&amp; (
+        (request.resource.data.a == me() &amp;&amp; id == me() + &#x27;_&#x27; + request.resource.data.b
+          &amp;&amp; !get(/databases/$(db)/documents/users/$(request.resource.data.b)).data.get(&#x27;priv&#x27;, false))
+        || (request.resource.data.b == me() &amp;&amp; id == request.resource.data.a + &#x27;_&#x27; + me()
+          &amp;&amp; exists(/databases/$(db)/documents/freqs/$(id))));
+      allow delete: if signed() &amp;&amp; (resource.data.a == me() || resource.data.b == me());
+    }
+    match /freqs/{id} {
+      allow read, delete: if signed() &amp;&amp; (resource.data.a == me() || resource.data.b == me());
+      allow create: if signed() &amp;&amp; request.resource.data.a == me() &amp;&amp; id == me() + &#x27;_&#x27; + request.resource.data.b
+        &amp;&amp; request.resource.data.keys().hasOnly([&#x27;a&#x27;,&#x27;b&#x27;,&#x27;ts&#x27;]);
+    }
+    match /groups/{g} {
+      allow read: if signed();
+      allow create, update: if signed() &amp;&amp; request.resource.data.keys().hasOnly([&#x27;m&#x27;]);
+    }
+    match /posts/{p} {
+      allow read: if signed();
+      allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; small();
+      allow delete: if signed() &amp;&amp; (resource.data.u == me() || admin());
+      allow update: if signed() &amp;&amp; (resource.data.u == me() || only([&#x27;rc&#x27;,&#x27;rpN&#x27;,&#x27;cmN&#x27;,&#x27;poll&#x27;]));
+      match /comments/{c} {
+        allow read: if signed();
+        allow create: if signed() &amp;&amp; request.resource.data.u == me();
+        allow delete: if signed() &amp;&amp; resource.data.u == me();
+        allow update: if signed() &amp;&amp; only([&#x27;lk&#x27;]);
+      }
+      match /v/{i} {
+        allow read: if signed();
+        allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; request.resource.data.d is string;
+        allow delete: if signed() &amp;&amp; (resource.data.u == me() || admin());
+      }
+    }
+    match /xposts/{p} {
+      function audience() { return get(/databases/$(db)/documents/xposts/$(p)).data.fv; }
+      allow read: if signed() &amp;&amp; (me() in resource.data.fv || admin());
+      allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; me() in request.resource.data.fv &amp;&amp; small();
+      allow delete: if signed() &amp;&amp; (resource.data.u == me() || admin());
+      allow update: if signed() &amp;&amp; me() in resource.data.fv &amp;&amp; (resource.data.u == me() || only([&#x27;rc&#x27;,&#x27;rpN&#x27;,&#x27;cmN&#x27;,&#x27;poll&#x27;]));
+      match /comments/{c} {
+        allow read: if signed() &amp;&amp; me() in audience();
+        allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; me() in audience();
+        allow delete: if signed() &amp;&amp; resource.data.u == me();
+        allow update: if signed() &amp;&amp; me() in audience() &amp;&amp; only([&#x27;lk&#x27;]);
+      }
+      match /v/{i} {
+        allow read: if signed() &amp;&amp; (me() in audience() || admin());
+        allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; request.resource.data.d is string;
+        allow delete: if signed() &amp;&amp; (resource.data.u == me() || admin());
+      }
+    }
+    match /stories/{s} {
+      allow read: if signed();
+      allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; small();
+      allow delete: if signed() &amp;&amp; resource.data.u == me();
+    }
+    match /events/{e} {
+      allow read: if signed();
+      allow create: if signed() &amp;&amp; request.resource.data.host == me() &amp;&amp; small();
+      allow delete: if signed() &amp;&amp; resource.data.host == me();
+      allow update: if signed() &amp;&amp; (resource.data.host == me() || only([&#x27;go&#x27;,&#x27;int&#x27;]));
+    }
+    match /market/{k} {
+      allow read: if signed();
+      allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; small();
+      allow update, delete: if signed() &amp;&amp; resource.data.u == me();
+    }
+    match /convs/{c} {
+      function members() { return get(/databases/$(db)/documents/convs/$(c)).data.mem; }
+      allow read: if signed() &amp;&amp; me() in resource.data.mem;
+      allow create: if signed() &amp;&amp; me() in request.resource.data.mem;
+      allow update: if signed() &amp;&amp; me() in resource.data.mem &amp;&amp; request.resource.data.mem == resource.data.mem;
+      match /msgs/{m} {
+        allow read: if signed() &amp;&amp; me() in members();
+        allow create: if signed() &amp;&amp; request.resource.data.u == me() &amp;&amp; me() in members() &amp;&amp; small();
+      }
+    }
+    match /calls/{c} {
+      function party() { return get(/databases/$(db)/documents/calls/$(c)).data; }
+      allow read: if signed() &amp;&amp; (resource.data.to == me() || resource.data.from == me());
+      allow create: if signed() &amp;&amp; request.resource.data.from == me() &amp;&amp; request.resource.data.to is string &amp;&amp; small();
+      allow update: if signed() &amp;&amp; (resource.data.to == me() || resource.data.from == me())
+        &amp;&amp; request.resource.data.from == resource.data.from &amp;&amp; request.resource.data.to == resource.data.to;
+      match /{side}/{x} {
+        allow read, create: if signed() &amp;&amp; (side == &#x27;a&#x27; || side == &#x27;b&#x27;) &amp;&amp; (party().from == me() || party().to == me());
+      }
+    }
+    match /reports/{r} {
+      allow create: if signed() &amp;&amp; request.resource.data.by == me();
+      allow read, delete: if admin();
+    }
+    match /presence/{uid} {
+      allow read: if signed();
+      allow write: if me() == uid &amp;&amp; request.resource.data.keys().hasOnly([&#x27;t&#x27;,&#x27;off&#x27;]);
+    }
+    match /mail/{uid} {
+      allow read: if admin();
+      allow create, update: if me() == uid &amp;&amp; request.resource.data.keys().hasOnly([&#x27;e&#x27;,&#x27;seen&#x27;]);
+    }
+  }
+}
+</pre>
+<script>c.onclick=async()=>{const t=document.getElementById('r').textContent;try{await navigator.clipboard.writeText(t);m.textContent='اتنسخت ✓ ('+t.split('\n').length+' سطر) — روح الصقها في Firebase';}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();m.textContent='اتنسخت ✓';}};</script></body></html>
