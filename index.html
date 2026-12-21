@@ -1400,15 +1400,17 @@ C.flist=async(id,k)=>{
 
 /* ---------- admin panel: only for the account named in the config ---------- */
 const isAdmin=()=>!!(MY&&window.TALKO_FB.admin&&MY===window.TALKO_FB.admin);
-let ADM=null,REP={what:'',id:''};
+let ADM_ERR=null,ADM=null,REP={what:'',id:''};
 TITLE.admin=LL("لوحة الأدمن");
 async function admLoad(){
  ADM={busy:true};
  try{
+  const get=q=>fb().getDocs(q).catch(e=>{ADM_ERR=e;return {docs:[],forEach(){}};});ADM_ERR=null;
   const [us,ms,rs]=await Promise.all([
-   fb().getDocs(fb().query(col('users'),fb().orderBy('ts','desc'),fb().limit(1000))),
-   fb().getDocs(fb().query(col('mail'),fb().limit(1000))),
-   fb().getDocs(fb().query(col('reports'),fb().orderBy('ts','desc'),fb().limit(100)))]);
+   get(fb().query(col('users'),fb().orderBy('ts','desc'),fb().limit(1000))),
+   get(fb().query(col('mail'),fb().limit(1000))),
+   get(fb().query(col('reports'),fb().orderBy('ts','desc'),fb().limit(100)))]);
+  if(!us.docs.length&&ADM_ERR)throw ADM_ERR;
   const mail={};ms.forEach(d=>mail[d.id]=d.data());
   const users=us.docs.map(d=>{const x=d.data();if(d.id!==MY&&!U[d.id])U[d.id]=mapUser(x);return {id:d.id,n:x.n,h:x.h,ts:x.ts||0,fl:x.fl||0,priv:!!x.priv,e:(mail[d.id]||{}).e||'',seen:(mail[d.id]||{}).seen||0};});
   ADM={users,reports:rs.docs.map(d=>Object.assign({rid:d.id},d.data())),q:''};
@@ -1425,6 +1427,7 @@ V.admin=()=>{
  const list=q?U2.filter(u=>(u.n+' '+u.h+' '+u.e).toLowerCase().includes(q)):U2;
  const card=(n,t)=>`<div><b>${fmtN(n)}</b>${t}</div>`;
  return `<div class="adm">
+ ${ADM_ERR?`<p class="note" style="padding:0 20px 12px;color:var(--pk)">${LL("الإيميلات والبلاغات محتاجة تحديث القواعد في Firebase")}</p>`:''}
  <div class="nums">${card(U2.length,LL("مستخدم"))}${card(U2.filter(u=>now-u.ts<day).length,LL("جديد النهارده"))}${card(U2.filter(u=>now-u.seen<day).length,LL("دخلوا النهارده"))}</div>
  <div class="nums">${card(U2.filter(u=>now-u.ts<7*day).length,LL("جديد الأسبوع ده"))}${card(ADM.reports.length,LL("بلاغ"))}<button class="nb" data-a="admre"><b>↻</b>${LL("حدّث")}</button></div>
  <h2 class="t">${LL("البلاغات")}</h2>
