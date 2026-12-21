@@ -403,6 +403,7 @@ nav .dot{top:8px;left:auto;inset-inline-start:30px}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--c3);border-top-color:var(--ac);margin:30px auto;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}
 .adm .arow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;text-align:start;flex-wrap:wrap}.adm .arow>div{flex:1;min-width:0}.adm .arow b{display:block}.adm .arow small{display:block;color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adm .arow+.arow{border-top:1px solid var(--c3)}.adm .nums{padding:0 12px}.adm .nums .nb{font:inherit;font-size:12.5px;color:var(--mu);border:0;cursor:pointer}#callv{position:fixed;inset:0;z-index:9999;display:none;color:#fff;background:radial-gradient(circle at 50% 28%,#26336a,#0b1020 72%)}#callv.on{display:block}#crv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}#callv.vid.live #crv{opacity:1}#clv{position:absolute;top:calc(18px + env(safe-area-inset-top));inset-inline-end:16px;width:100px;height:140px;border-radius:18px;object-fit:cover;transform:scaleX(-1);box-shadow:0 8px 24px #0009;display:none;background:#111}#callv.vid.mine #clv{display:block}#callv .cinfo{position:absolute;top:17%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}#callv .cinfo b{font-size:25px;font-weight:700}#callv .cinfo small{font-size:15px;opacity:.75}#callv.vid.live .cinfo{top:calc(20px + env(safe-area-inset-top));align-items:flex-start;padding:0 18px;text-shadow:0 1px 6px #000}#callv.vid.live .cinfo>:first-child{display:none}#callv .cbtn{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:24px}#callv .cbtn button{width:64px;height:64px;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center;cursor:pointer}#callv .cbtn button.off{background:#fff;color:#0b1020}#callv .cbtn .cred{background:#e5484d}#callv .cbtn .cgrn{background:#22c55e}#callv .cbtn .i{width:28px;height:28px}
+.av.onl{outline:2.5px solid #22c55e;outline-offset:2px}header h1 .pres{display:block;font-size:12.5px;font-weight:500;color:var(--mu);margin-top:1px}.pres.on{color:#22c55e}.pinfo .pres{font-size:13px;color:var(--mu)}.pinfo .pres.on{color:#22c55e}
 </style>
 </head>
 <body>
@@ -659,7 +660,7 @@ const load=d=>{if(ONLINE){S=Object.assign(structuredClone(DEF),{posts:[],stories
 let warned=0;
 const save=()=>{if(ONLINE){if(AUTH==='in')savePriv();return;}try{const {hist,...rest}=S;localStorage.setItem(KEY,JSON.stringify(rest))}catch(e){if(!warned++)toast(''+LL("مساحة الحفظ اتملت: امسح شوية صور أو رسايل صوتية")+'')}};
 const user=id=>{if(id==='me')return Object.assign({fl:128},S.me);if(U[id])return U[id];if(ONLINE)needUser(id);return {n:''+LL("مستخدم")+'',h:'user',c:'#666'};};
-const av=(id,cls='')=>{const u=user(id);return `<span class="av ${cls}" style="--c:${u.c}">${u.av?`<img src="${esc(u.av)}" alt="">`:esc((u.n||''+LL("؟")+'').trim()[0])}</span>`;};
+const av=(id,cls='')=>{const u=user(id);return `<span class="av ${cls}${ONLINE&&id!=='me'&&!c_nodot(cls)&&isOn(id)?' onl':''}" style="--c:${u.c}">${u.av?`<img src="${esc(u.av)}" alt="">`:esc((u.n||''+LL("؟")+'').trim()[0])}</span>`;};
 const post=id=>S.posts.find(p=>p.id===id);
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+' '+LL("م")+'':n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,'')+' '+LL("ألف")+'':String(n);
 const ago=ts=>{const s=(Date.now()-ts)/1000;if(s<60)return ''+LL("دلوقتي")+'';if(s<3600)return Math.floor(s/60)+' '+LL("د")+'';if(s<86400)return Math.floor(s/3600)+' '+LL("س")+'';if(s<172800)return ''+LL("امبارح")+'';return new Date(ts).toLocaleDateString(LOC,{day:'numeric',month:'short'});};
@@ -780,7 +781,7 @@ profile(){
  const fl=(u.fl||0)+(!ONLINE&&!me&&S.follow.includes(id)?1:0),items=S.market.filter(k=>k.u===id);
  return `<div class="cover" style="--c:${u.c}">${me&&S.me.cv?`<img src="${esc(S.me.cv)}" alt="">`:''}</div>
  <div class="pinfo"><div class="top">${av(id,'l')}<div>${me?`<button class="btn sm gh" data-a="go" data-v="edit">${ic('edit')}${LL("تعديل")}</button><button class="ib" data-a="go" data-v="settings" aria-label="${LL("الإعدادات")}">${ic('gear')}</button>`:`<button class="ib" data-a="chat" data-id="${id}" aria-label="${LL("رسالة")}">${ic('chat')}</button>${fbtn(id)}<button class="ib" data-a="umore" data-id="${id}" aria-label="${LL("خيارات")}">${ic('dots')}</button>`}</div></div>
- <h3>${esc(u.n)}${me&&S.me.priv?ic('lock'):''}</h3><div class="h">@${esc(u.h)}</div>${u.bio?`<p>${rich(u.bio)}</p>`:me?'<p style="color:var(--mu)">'+LL("اكتب نبذة عنك من «تعديل»")+'</p>':''}
+ <h3>${esc(u.n)}${me&&S.me.priv?ic('lock'):''}</h3><div class="h">@${esc(u.h)}</div>${ONLINE&&!me?`<div style="margin-top:4px">${presTxt(id)}</div>`:''}${u.bio?`<p>${rich(u.bio)}</p>`:me?'<p style="color:var(--mu)">'+LL("اكتب نبذة عنك من «تعديل»")+'</p>':''}
  <div class="nums"><div><b>${all.length}</b>${LL("بوست")}</div><button class="nb" data-a="flist" data-id="${id}" data-k="fl"><b>${fmtN(fl)}</b>${LL("متابِع")}</button><button class="nb" data-a="flist" data-id="${id}" data-k="fw"><b>${fmtN(me?S.follow.length:ONLINE?(u.fw||0):Math.round(fl/9)+12)}</b>${LL("بيتابع")}</button></div>
  ${me?`<button class="askbox" data-a="go" data-v="asks">${ic('qa')}<div><b>${LL("صندوق الأسئلة")}</b><small>${LL("الناس بتسألك من غير ما يظهر اسمهم")}</small></div>${S.qs.length?`<b class="n">${S.qs.length}</b>`:''}</button>`:`<button class="askbox" data-a="askme" data-id="${id}">${ic('qa')}<div><b>${LL("اسأل")} ${esc(u.n.split(' ')[0])} ${LL("من غير اسمك")}</b><small>${LL("مش هيعرف مين اللي سأل")}</small></div></button>`}</div>
  <div class="seg"><button class="${S.ptab==='posts'?'on':''}" data-a="ptab" data-t="posts">${LL("البوستات")}</button><button class="${S.ptab==='media'?'on':''}" data-a="ptab" data-t="media">${LL("الصور")}</button>${items.length?`<button class="${S.ptab==='items'?'on':''}" data-a="ptab" data-t="items">${LL("في السوق")}</button>`:''}${me?`<button class="${S.ptab==='saved'?'on':''}" data-a="ptab" data-t="saved">${LL("المحفوظ")}</button>`:''}</div>
@@ -915,16 +916,44 @@ let playing=null,prog=0;const player=new Audio();
 player.addEventListener('timeupdate',()=>{prog=player.duration?player.currentTime/player.duration:0;const v=document.querySelector(`.vn[data-id="${playing}"]`);if(v)v.querySelectorAll('.wv i').forEach((b,i)=>b.classList.toggle('p',i/26<prog));});
 player.addEventListener('ended',()=>{playing=null;prog=0;if(S.v==='chat')render(1);});
 let rec=null,recT=0,recTimer=null;
+/* records through MediaRecorder; where that is missing or broken (some iPhones), records raw sound and packs it as a small 8 kHz WAV */
+function wavRec(st){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw 0;
+ const ac=new AC();ac.resume&&ac.resume();const src=ac.createMediaStreamSource(st),sp=ac.createScriptProcessor(4096,1,1),bufs=[];
+ sp.onaudioprocess=e=>bufs.push(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(sp);sp.connect(ac.destination);
+ const r={mimeType:'audio/wav',start(){},stop(){try{src.disconnect();sp.disconnect();}catch(e){}const rate=ac.sampleRate;ac.close&&ac.close();
+  r.ondataavailable&&r.ondataavailable({data:encWav(bufs,rate)});r.onstop&&r.onstop();}};
+ return r;
+}
+function encWav(bufs,rate){
+ const R=8000,step=rate/R;let n=0;for(const b of bufs)n+=b.length;const all=new Float32Array(n);let o=0;for(const b of bufs){all.set(b,o);o+=b.length;}
+ const out=Math.floor(n/step),dv=new DataView(new ArrayBuffer(44+out)),w=(p,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(p+i,t.charCodeAt(i));};
+ w(0,'RIFF');dv.setUint32(4,36+out,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+ dv.setUint32(24,R,true);dv.setUint32(28,R,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);w(36,'data');dv.setUint32(40,out,true);
+ let peak=0.05;for(let i=0;i<n;i++){const a=Math.abs(all[i]);if(a>peak)peak=a;}const g=Math.min(4,0.9/peak);
+ for(let i=0;i<out;i++){const a=Math.floor(i*step),z=Math.min(n,Math.floor((i+1)*step));let s=0;for(let j=a;j<z;j++)s+=all[j];s=s/Math.max(1,z-a)*g;
+  dv.setUint8(44+i,Math.max(0,Math.min(255,Math.round(s*127+128))));}
+ return new Blob([dv],{type:'audio/wav'});
+}
+function makeRec(st){
+ if(window.MediaRecorder){
+  const MT=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+  for(const opt of [Object.assign({audioBitsPerSecond:32000},MT?{mimeType:MT}:{}),{}]){try{const m=new MediaRecorder(st,opt);m.start();return m;}catch(e){}}
+ }
+ return wavRec(st);
+}
 async function startRec(){
+ let st=null;
  try{
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw 0;
-  const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
-  const MT=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));let mr;try{mr=new MediaRecorder(st,Object.assign({audioBitsPerSecond:32000},MT?{mimeType:MT}:{}));}catch(e){mr=new MediaRecorder(st);}const chunks=[];rec={mr,st,chunks,cancel:false};
-  mr.ondataavailable=e=>chunks.push(e.data);
-  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(recTimer);const r=rec;rec=null;if(r.cancel){drawBar();return;}
-   const b=new Blob(chunks,{type:mr.mimeType||'audio/webm'}),fr=new FileReader();fr.onload=()=>sendVoice(fr.result,recT);fr.readAsDataURL(b);};
-  mr.start();recT=0;recTimer=setInterval(()=>{recT++;const s=$('rt');if(s)s.textContent=fmtD(recT);if(recT>=60)rec.mr.stop();},1000);drawBar();
- }catch(e){toast(''+LL("التسجيل مش متاح هنا، اختار ملف صوتي")+'');$('upa').click();}
+  if(!navigator.mediaDevices?.getUserMedia)throw 0;
+  st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+  const mr=makeRec(st),chunks=[];rec={mr,st,chunks,cancel:false};
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(recTimer);const r=rec;rec=null;if(!r||r.cancel){drawBar();return;}
+   if(!chunks.length){drawBar();return toast(''+LL("التسجيل مش متاح هنا، اختار ملف صوتي")+'');}
+   const b=new Blob(chunks,{type:(mr.mimeType||'audio/webm').split(';')[0]}),fr=new FileReader();fr.onload=()=>sendVoice(fr.result,recT);fr.readAsDataURL(b);};
+  recT=0;recTimer=setInterval(()=>{recT++;const s=$('rt');if(s)s.textContent=fmtD(recT);if(recT>=60&&rec)rec.mr.stop();},1000);drawBar();
+ }catch(e){if(st)st.getTracks().forEach(t=>t.stop());rec=null;toast(''+LL("التسجيل مش متاح هنا، اختار ملف صوتي")+'');$('upa').click();}
 }
 $('upa').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>(ONLINE?6.5e5:1.5e6))return toast(''+LL("الملف كبير، اختار ملف أصغر من 1.5 ميجا")+'');
  const fr=new FileReader();fr.onload=()=>{const a=new Audio(fr.result);a.addEventListener('loadedmetadata',()=>sendVoice(fr.result,isFinite(a.duration)?a.duration:0));a.addEventListener('error',()=>toast(''+LL("مقدرناش نشغل الملف ده")+''));};fr.readAsDataURL(f);});
@@ -961,7 +990,7 @@ function render(keep){
  let h;
  if(v==='home')h=`<h1 class="logo">talk<i>o</i></h1><button class="ib" data-a="theme" aria-label="${isLight()?LL("الوضع الليلي"):LL("الوضع النهاري")}">${ic(isLight()?'moon':'sun')}</button><button class="ib" data-a="go" data-v="notifs" aria-label="${LL("الإشعارات")}">${ic('bell')}${un?`<span class="dot">${un}</span>`:''}</button><button class="ib" data-a="user" data-id="me" aria-label="${LL("صفحتي")}" style="background:none">${av('me','s')}</button>`;
  else if(v==='compose')h=`<button class="ib" data-a="back" aria-label="${LL("إلغاء")}">${ic('x')}</button><h1></h1><button class="btn sm" id="pub" data-a="publish">${LL("نشر")}</button>`;
- else if(v==='chat'){const c=S.convs[S.cid]||{};h=`<button class="ib" data-a="back" aria-label="${LL("رجوع")}">${ic('back')}</button>${c.mem?`<span class="gav" style="width:38px;height:38px">${ic('users')}</span>`:av(S.cid,'s')}<h1 ${c.mem?'':`data-a="user" data-id="${S.cid}" style="cursor:pointer"`}>${esc(c.mem?c.name:user(S.cid).n)}</h1>${ONLINE&&!c.mem?`<button class="ib" data-a="call" data-vid="0" aria-label="${LL("مكالمة صوتية")}">${ic('phone')}</button><button class="ib" data-a="call" data-vid="1" aria-label="${LL("مكالمة فيديو")}">${ic('video')}</button>`:''}`;}
+ else if(v==='chat'){const c=S.convs[S.cid]||{};h=`<button class="ib" data-a="back" aria-label="${LL("رجوع")}">${ic('back')}</button>${c.mem?`<span class="gav" style="width:38px;height:38px">${ic('users')}</span>`:av(S.cid,'s')}<h1 ${c.mem?'':`data-a="user" data-id="${S.cid}" style="cursor:pointer"`}>${esc(c.mem?c.name:user(S.cid).n)}${ONLINE&&!c.mem?presTxt(S.cid):''}</h1>${ONLINE&&!c.mem?`<button class="ib" data-a="call" data-vid="0" aria-label="${LL("مكالمة صوتية")}">${ic('phone')}</button><button class="ib" data-a="call" data-vid="1" aria-label="${LL("مكالمة فيديو")}">${ic('video')}</button>`:''}`;}
  else h=`${['explore','msgs'].includes(v)||!S.hist.length?'':`<button class="ib" data-a="back" aria-label="${LL("رجوع")}">${ic('back')}</button>`}<h1>${v==='profile'?esc(user(S.uid).n):v==='group'?esc(G[S.gid]?.n||''):TITLE[v]||''}</h1>${['explore','msgs'].includes(v)?`<button class="ib" data-a="go" data-v="notifs" aria-label="${LL("الإشعارات")}">${ic('bell')}${un?`<span class="dot">${un}</span>`:''}</button>`:''}`;
  $('hd').innerHTML=h;
  m.className=NONAV.includes(v)?'nonav':'';$('app').classList.toggle('nn',NONAV.includes(v));
@@ -1109,7 +1138,7 @@ function savePriv(){
 function cloudStart(){
  F=fb().start(window.TALKO_FB);
  fb().onAuthStateChanged(F.auth,u=>{
-  if(CALL)endCall('end');stopAll();
+  if(CALL)endCall('end');if(MY&&!u)beat(true);presStop();stopAll();
   if(!u){MY=null;AUTH='out';S.v='auth';S.hist=[];return render();}
   MY=u.uid;AUTH='boot';render();boot(u).catch(e=>{console.error(e);AUTH='out';authErr=errMsg(e);render();});
  });
@@ -1149,7 +1178,7 @@ function listen(){
   S.notifs.forEach(n=>needUser(n.u));sync();},()=>{});
  unsub.qs=onSnapshot(col('users',MY,'qs'),snap=>{S.qs=snap.docs.map(x=>({id:x.id,t:x.data().t,ts:x.data().ts}));sync();},()=>{});
  let first=true;
- listenCalls();
+ listenCalls();presStart();
  unsub.convs=onSnapshot(query(col('convs'),where('mem','array-contains',MY)),snap=>{
   snap.docChanges().forEach(ch=>{
    const id=ch.doc.id,d=ch.doc.data(),others=(d.mem||[]).filter(x=>x!==MY),key=d.grp?id:(others[0]||id);
@@ -1449,6 +1478,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a^=adm]');
   fb().deleteDoc(dref('reports',b.dataset.r)).catch(()=>{});ADM.reports=ADM.reports.filter(r=>r.rid!==b.dataset.r);return render(1);}
 });
 
+/* ---------- online / last seen: presence/{uid} holds {t: last heartbeat, off: left the app} ---------- */
+const PRES={};let presT=null,presQ=null;
+const isOn=id=>{id=fromMe(id);const p=PRES[id];return !!(p&&!p.off&&Date.now()-p.t<150000);};
+function beat(off){if(!MY)return;fb().setDoc(dref('presence',MY),{t:nowT(),off:!!off}).catch(()=>{});}
+function presStart(){
+ presStop();beat(false);
+ presT=setInterval(()=>{if(document.visibilityState==='visible')beat(false);},60000);
+ const sub=()=>{if(unsub.pres)unsub.pres();unsub.pres=fb().onSnapshot(fb().query(col('presence'),fb().where('t','>',Date.now()-600000)),snap=>{
+  let ch=false;snap.docChanges().forEach(c=>{const d=c.doc.data(),o=PRES[c.doc.id];if(!o||o.t!==d.t||o.off!==d.off){PRES[c.doc.id]=d;ch=true;}});if(ch)presDraw();},()=>{});};
+ sub();presQ=setInterval(()=>{sub();presDraw();},240000);
+}
+function presStop(){clearInterval(presT);clearInterval(presQ);}
+function needPres(id){id=fromMe(id);if(!id||id===MY||PRES[id]||needPres.w[id])return;needPres.w[id]=1;
+ fb().getDoc(dref('presence',id)).then(s=>{if(s.exists()){PRES[id]=s.data();presDraw();}}).catch(()=>{});}
+needPres.w={};
+function presDraw(){if(S&&['msgs','chat','profile','home'].includes(S.v))sync();}
+const presTxt=id=>{const u=fromMe(id),p=PRES[u];needPres(id);if(isOn(id))return `<small class="pres on">${LL("متصل دلوقتي")}</small>`;
+ return p&&p.t?`<small class="pres">${LL("آخر ظهور")} ${ago(p.t)}</small>`:'';};
+document.addEventListener('visibilitychange',()=>{if(!ONLINE||!MY)return;beat(document.visibilityState!=='visible');});
+window.addEventListener('pagehide',()=>{if(ONLINE&&MY)beat(true);});
+const c_nodot=cls=>/\bxs\b/.test(cls||'');
+
 /* ---------- actions ---------- */
 function publish(){
  const t=($('ct')?.value||'').trim(),d=S.draft,sel=$('cg')?.value||'all';
@@ -1599,7 +1650,7 @@ document.addEventListener('click',e=>{
  case 'sreply':{const s=sv.list[sv.i],i=$('sr'),t=i.value.trim();if(!t)return;if(ONLINE){C.send(s.u,{t:LL("رد على قصتك:")+' '+t}).catch(()=>{});i.value='';toast(LL("الرد اتبعت في الرسائل"));sv.i++;return showStory();}(S.convs[s.u]=S.convs[s.u]||{m:[]}).m.push({id:'m'+Date.now(),u:'me',t:''+LL("رد على قصتك:")+' '+t,ts:Date.now()});i.value='';toast(''+LL("الرد اتبعت في الرسائل")+'');sv.i++;return showStory();}
  case 'amode':authMode=b.dataset.m;authErr='';return render();
  case 'call':return startCall(S.cid,b.dataset.vid==='1');
- case 'logout':S.hist=[];return fb().signOut(F.auth);
+ case 'logout':S.hist=[];beat(true);return setTimeout(()=>fb().signOut(F.auth),400);
  case 'reset':if(b.dataset.sure){localStorage.removeItem(KEY);load({});S.v='home';toast(''+LL("رجعنا للبداية")+'');return render();}b.dataset.sure=1;b.textContent=''+LL("متأكد؟ دوس تاني للمسح")+'';return;
  }
 });
