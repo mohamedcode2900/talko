@@ -405,7 +405,7 @@ nav .dot{top:8px;left:auto;inset-inline-start:30px}
 .adm .arow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;text-align:start;flex-wrap:wrap}.adm .arow>div{flex:1;min-width:0}.adm .arow b{display:block}.adm .arow small{display:block;color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adm .arow+.arow{border-top:1px solid var(--c3)}.adm .nums{padding:0 12px}.adm .nums .nb{font:inherit;font-size:12.5px;color:var(--mu);border:0;cursor:pointer}#callv{position:fixed;inset:0;z-index:9999;display:none;color:#fff;background:radial-gradient(circle at 50% 28%,#26336a,#0b1020 72%)}#callv.on{display:block}#crv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}#callv.vid.live #crv{opacity:1}#clv{position:absolute;top:calc(18px + env(safe-area-inset-top));inset-inline-end:16px;width:100px;height:140px;border-radius:18px;object-fit:cover;transform:scaleX(-1);box-shadow:0 8px 24px #0009;display:none;background:#111}#callv.vid.mine #clv{display:block}#callv .cinfo{position:absolute;top:17%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}#callv .cinfo b{font-size:25px;font-weight:700}#callv .cinfo small{font-size:15px;opacity:.75}#callv.vid.live .cinfo{top:calc(20px + env(safe-area-inset-top));align-items:flex-start;padding:0 18px;text-shadow:0 1px 6px #000}#callv.vid.live .cinfo>:first-child{display:none}#callv .cbtn{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:24px}#callv .cbtn button{width:64px;height:64px;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center;cursor:pointer}#callv .cbtn button.off{background:#fff;color:#0b1020}#callv .cbtn .cred{background:#e5484d}#callv .cbtn .cgrn{background:#22c55e}#callv .cbtn .i{width:28px;height:28px}
 .av.onl{outline:2.5px solid #22c55e;outline-offset:2px}header h1 .pres{display:block;font-size:12.5px;font-weight:500;color:var(--mu);margin-top:1px}.pres.on{color:#22c55e}.pinfo .pres{font-size:13px;color:var(--mu)}.pinfo .pres.on{color:#22c55e}
 </style>
-<script>(function(){var V="1797877899";function chk(){fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&sessionStorage.getItem("talko_up")!==t){sessionStorage.setItem("talko_up",t);location.replace(location.pathname+"?v="+t);}}).catch(function(){});}chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk();});})();</script></head>
+<script>(function(){var V="1797878722";function chk(){fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&sessionStorage.getItem("talko_up")!==t){sessionStorage.setItem("talko_up",t);location.replace(location.pathname+"?v="+t);}}).catch(function(){});}chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk();});})();</script></head>
 <body>
 <div id="side"><h2>talk<i>o</i></h2><p>احكي، وصوّت، واسأل من غير اسم، واعمل فعاليات، وبيع وشتري. ده شكل التطبيق على الموبايل، جربه من هنا أو افتح اللينك من موبايلك.</p></div>
 <div id="app">
@@ -420,8 +420,8 @@ nav .dot{top:8px;left:auto;inset-inline-start:30px}
 </div>
 <input type="file" id="up" accept="image/*" hidden>
 <input type="file" id="upa" accept="audio/*" hidden>
-<script src="config.js?v=1797877899"></script>
-<script src="fb.js?v=1797877899"></script>
+<script src="config.js?v=1797878722"></script>
+<script src="fb.js?v=1797878722"></script>
 <script>
 {
 const LANGS={ar:'العربية',en:'English',fr:'Français'};
@@ -1323,7 +1323,17 @@ document.addEventListener('submit',e=>{if(e.target.id==='af'){e.preventDefault()
 /* ---------- calls: one-to-one voice and video over WebRTC, set up through Firestore ---------- */
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
 const CALL_END=['end','rej','miss','busy'];
-let CALL=null,RING=null;
+let CALL=null,RING=null,ICE_CACHE=null;
+/* relay (TURN) servers from the config: TALKO_FB.turn is a web address that answers with a list of servers (as Metered's credentials API does) */
+async function iceServers(){
+ const fixed=window.TALKO_FB&&window.TALKO_FB.ice;if(Array.isArray(fixed)&&fixed.length)return ICE.iceServers.concat(fixed);
+ const t=window.TALKO_FB&&window.TALKO_FB.turn;if(!t)return ICE.iceServers;
+ if(ICE_CACHE&&Date.now()-ICE_CACHE.at<1800000)return ICE_CACHE.s;
+ try{const ctl=window.AbortController?new AbortController():null,to=setTimeout(()=>ctl&&ctl.abort(),5000);
+  const r=await fetch(t,ctl?{signal:ctl.signal}:{});clearTimeout(to);const j=await r.json();const list=Array.isArray(j)?j:(j&&j.iceServers);
+  if(Array.isArray(list)&&list.length){ICE_CACHE={at:Date.now(),s:ICE.iceServers.concat(list)};return ICE_CACHE.s;}}catch(e){console.warn('turn',e);}
+ return ICE.iceServers;
+}
 function callBox(){
  let d=$('callv');if(d)return d;
  d=document.createElement('div');d.id='callv';document.body.appendChild(d);
@@ -1361,8 +1371,8 @@ function drawStatus(){
  s.textContent=c.t0?fmtD((Date.now()-c.t0)/1000):c.dir==='in'&&c.st==='ring'?LL(c.video?"مكالمة فيديو جاية":"مكالمة صوتية جاية"):c.st==='ring'?LL("بيرن…"):LL("بيتصل…");
  $('callv').classList.toggle('live',!!c.t0);
 }
-function newPC(mine,theirs){
- const c=CALL,pc=new RTCPeerConnection(ICE);c.pc=pc;c.pend=[];
+function newPC(mine,theirs,servers){
+ const c=CALL,pc=new RTCPeerConnection({iceServers:servers||ICE.iceServers});c.pc=pc;c.pend=[];
  pc.onicecandidate=e=>{if(e.candidate)fb().addDoc(col('calls',c.id,mine),JSON.parse(JSON.stringify(e.candidate.toJSON()))).catch(()=>{});};
  pc.ontrack=e=>{c.rs=e.streams[0]||new MediaStream([e.track]);const r=$('crv');if(r&&r.srcObject!==c.rs){r.srcObject=c.rs;r.play().catch(()=>{});}};
  pc.onconnectionstatechange=()=>{if(CALL!==c)return;const s=pc.connectionState;
@@ -1377,9 +1387,10 @@ async function startCall(peer,video){
  if(CALL||!peer)return;
  if(!window.RTCPeerConnection||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast(LL("المكالمات مش مدعومة على الجهاز ده"));
  let ls;try{ls=await getMedia(video);}catch(e){return toast(LL("لازم تسمح بالمايك عشان تتصل"));}
+ const servers=await iceServers();if(CALL){ls.getTracks().forEach(t=>t.stop());return;}
  const ref=fb().doc(col('calls'));
  const c=CALL={id:ref.id,peer,video:!!video&&ls.getVideoTracks().length>0,dir:'out',st:'ring',ls,un:[]};
- const pc=newPC('a','b');ls.getTracks().forEach(t=>pc.addTrack(t,ls));
+ const pc=newPC('a','b',servers);ls.getTracks().forEach(t=>pc.addTrack(t,ls));
  drawCall(true);ringStart(425);
  try{const off=await pc.createOffer();await pc.setLocalDescription(off);
   await fb().setDoc(ref,{from:MY,to:peer,video:c.video,st:'ring',offer:{type:off.type,sdp:off.sdp},ts:nowT()});}
@@ -1402,8 +1413,9 @@ async function acceptCall(){
  const c=CALL;if(!c||c.dir!=='in'||c.st!=='ring')return;ringStop();if(navigator.vibrate)navigator.vibrate(0);
  try{c.ls=await getMedia(c.video);}catch(e){toast(LL("لازم تسمح بالمايك عشان ترد"));return endCall('rej');}
  if(CALL!==c){c.ls.getTracks().forEach(t=>t.stop());return;}
+ const servers=await iceServers();if(CALL!==c){c.ls.getTracks().forEach(t=>t.stop());return;}
  c.st='acc';c.video=c.video&&c.ls.getVideoTracks().length>0;drawCall(true);
- const pc=newPC('b','a');c.ls.getTracks().forEach(t=>pc.addTrack(t,c.ls));
+ const pc=newPC('b','a',servers);c.ls.getTracks().forEach(t=>pc.addTrack(t,c.ls));
  try{await setRemote(c,c.offer);const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
   await fb().updateDoc(dref('calls',c.id),{answer:{type:ans.type,sdp:ans.sdp},st:'acc'});}
  catch(e){console.error(e);toast(LL("الاتصال فشل، جرب تاني"));endCall('end');}
@@ -1420,6 +1432,7 @@ function closeCall(st,mine){
  if(c.dir==='out'&&MY)C.send(c.peer,{t:(c.video?'🎥 ':'📞 ')+LL(c.video?"مكالمة فيديو":"مكالمة صوتية")+' · '+(dur?fmtD(dur):LL("مردش"))}).catch(()=>{});
 }
 function listenCalls(){
+ iceServers();
  const {onSnapshot,query,where}=fb();
  unsub.calls=onSnapshot(query(col('calls'),where('to','==',MY),where('st','==','ring')),snap=>{
   snap.docChanges().forEach(ch=>{if(ch.type!=='added')return;const d=ch.doc.data();
